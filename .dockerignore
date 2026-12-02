@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+dist
+dist-electron
+release
+build
+coverage
+*.log
+.DS_Store
+Dockerfile
+.dockerignore
+README.md
