@@ -25,6 +25,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { GoogleGenAI } from "@google/genai";
 import { useAuth } from 'react-oidc-context';
+import { getRuntimeEnv } from './env.ts';
 
 // --- Types ---
 
@@ -38,7 +39,7 @@ interface Note {
   isFavorite: boolean;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const getApiBaseUrl = () => getRuntimeEnv('VITE_API_URL') || 'http://localhost:8080';
 
 // Detect Desktop environment
 const isDesktop = typeof window !== 'undefined' && Boolean(window.electronAPI?.isDesktop);
@@ -131,7 +132,7 @@ export default function App() {
     }
 
     try {
-      const res = await apiFetch(`${API_BASE_URL}/api/v1/notes`);
+      const res = await apiFetch(`${getApiBaseUrl()}/api/v1/notes`);
       if (!res.ok) throw new Error('API server returned error');
       const data = await res.json();
       setNotes(data);
@@ -196,7 +197,7 @@ export default function App() {
         }
       } else {
         for (const id of selectedNoteIds) {
-          await apiFetch(`${API_BASE_URL}/api/v1/notes/${id}`, { method: 'DELETE' });
+          await apiFetch(`${getApiBaseUrl()}/api/v1/notes/${id}`, { method: 'DELETE' });
         }
       }
       setNotes(notes.filter(n => !selectedNoteIds.has(n.id)));
@@ -229,7 +230,7 @@ export default function App() {
       if (isDesktop && isLocalMode && window.electronAPI?.storage) {
         await window.electronAPI.storage.updateNote(idToSave, updates);
       } else {
-        await apiFetch(`${API_BASE_URL}/api/v1/notes/${idToSave}`, {
+        await apiFetch(`${getApiBaseUrl()}/api/v1/notes/${idToSave}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(updates),
@@ -259,7 +260,7 @@ export default function App() {
       if (isDesktop && isLocalMode && window.electronAPI?.storage) {
         await window.electronAPI.storage.updateNote(note.id, { isFavorite: newStatus });
       } else {
-        await apiFetch(`${API_BASE_URL}/api/v1/notes/${note.id}`, {
+        await apiFetch(`${getApiBaseUrl()}/api/v1/notes/${note.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ isFavorite: newStatus }),
@@ -274,7 +275,7 @@ export default function App() {
   const generateAINote = useCallback(async () => {
     setIsGenerating(true);
     try {
-      const apiKey = process.env.GEMINI_API_KEY || (import.meta as any).env?.VITE_GEMINI_API_KEY;
+      const apiKey = process.env.GEMINI_API_KEY || getRuntimeEnv('VITE_GEMINI_API_KEY');
       if (!apiKey) {
         alert("GEMINI_API_KEY is not configured in .env");
         setIsGenerating(false);
@@ -306,7 +307,7 @@ export default function App() {
           window.electronAPI.showNotification('AI Note Created', `"${newNote.title}" has been added to your notes.`);
         }
       } else {
-        await apiFetch(`${API_BASE_URL}/api/v1/notes`, {
+        await apiFetch(`${getApiBaseUrl()}/api/v1/notes`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newNote),
@@ -337,7 +338,7 @@ export default function App() {
       if (isDesktop && isLocalMode && window.electronAPI?.storage) {
         await window.electronAPI.storage.createNote(newNote);
       } else {
-        await apiFetch(`${API_BASE_URL}/api/v1/notes`, {
+        await apiFetch(`${getApiBaseUrl()}/api/v1/notes`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newNote),

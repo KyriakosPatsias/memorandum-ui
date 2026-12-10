@@ -6,4 +6,5 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   delete window.electronAPI;
+  delete window.__ENV__;
 });

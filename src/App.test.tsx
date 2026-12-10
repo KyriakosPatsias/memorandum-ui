@@ -244,4 +244,24 @@ describe('App', () => {
     expect(screen.getByText('Local Storage')).toBeInTheDocument();
     expect(window.electronAPI.storage.getNotes).toHaveBeenCalledTimes(1);
   });
+
+  it('uses runtime VITE_API_URL from window.__ENV__ when fetching notes', async () => {
+    window.__ENV__ = {
+      VITE_API_URL: 'https://api.runtime.example.com',
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => sampleNotes,
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { default: App } = await import('./App');
+    render(<App />);
+
+    expect(await screen.findByText('Project Roadmap')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.runtime.example.com/api/v1/notes',
+      expect.any(Object)
+    );
+  });
 });
